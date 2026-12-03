@@ -120,13 +120,13 @@ function mkFlower(d){
  f.set(0);g.updateMatrix();return f;
 }
 
-/* گل‌ها با چرخش ملایم‌تر رو به دوربین + سرعت باز شدن بالاتر */
+/* پوزیشن و زاویه دقیقاً مثل اورجینال */
 const FD=[
- {pos:[.1,1.72,0],rx:.28,ry:.15,rz:0,s:1,tex:'white',st:3.8},
- {pos:[-1.25,.2,.1],rx:.22,ry:.08,rz:.55,s:.9,tex:'pink',st:4.6},
- {pos:[1.2,-.95,-.1],rx:.2,ry:-.12,rz:-.5,s:.85,tex:'white',st:5.3},
- {pos:[.55,.62,.05],rx:.12,ry:0,rz:-.18,s:.72,tex:'bud',bud:1,st:4.2},
- {pos:[-.35,-1.5,.05],rx:.12,ry:.2,rz:.25,s:.6,tex:'bud',bud:1,st:5.0}
+ {pos:[.1,1.72,0],rx:.5,ry:.4,rz:0,s:1,tex:'white',st:3.8},
+ {pos:[-1.25,.2,.1],rx:.35,ry:.2,rz:1.05,s:.9,tex:'pink',st:4.6},
+ {pos:[1.2,-.95,-.1],rx:.3,ry:-.3,rz:-1,s:.85,tex:'white',st:5.3},
+ {pos:[.55,.62,.05],rx:.1,ry:0,rz:-.35,s:.72,tex:'bud',bud:1,st:4.2},
+ {pos:[-.35,-1.5,.05],rx:.1,ry:1,rz:.5,s:.6,tex:'bud',bud:1,st:5.0}
 ];
 const flowers=FD.map(mkFlower);
 
@@ -208,12 +208,12 @@ cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,t:performance.now(),m:0}
 cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;drag.x=e.clientX;drag.m+=Math.abs(dx);vyaw=dx*.008;yaw+=vyaw});
 cv.addEventListener('pointerup',()=>{drag=null});
 
-/* ---------- main loop (plays once, then holds) ---------- */
+/* ---------- main loop ---------- */
 function frame(){
  requestAnimationFrame(frame);
  const now=performance.now()/1000;
- const L=Math.min(now-t0,12);          // کمی کوتاه‌تر شد
- const A=sm(L/4.2);                     // ذرات زودتر جمع می‌شن
+ const L=Math.min(now-t0,12);
+ const A=sm(L/4.2);
  pW.constant=lerp(-3.4,4.2,sm((L-2.4)/2.8));
  pS.constant=lerp(-3.4,4.4,sm((L-3.2)/2.8));
  const solid=1;
@@ -223,18 +223,17 @@ function frame(){
 
  for(const f of flowers){
   const d=f.d;
-  // سرعت باز شدن بیشتر + جوانه‌ها هم بیشتر باز می‌شن
+  // سرعت بیشتر + جوانه‌ها هم خوب باز می‌شن
   const b = d.bud 
-    ? 0.75 * sm((L - (d.st||4.5)) / 3.2) 
+    ? 0.78 * sm((L - (d.st||4.5)) / 3.2) 
     : sm((L - d.st) / 3.0);
   f.set(b);
 
-  // چرخش ملایم + کمی رو به دوربین در حین باز شدن
-  const face = sm(b * 1.4); // هرچه بیشتر باز بشه، بیشتر رو به دوربین
+  // زاویه دقیقاً مثل اورجینال + فقط یک نوسان خیلی ملایم
   f.g.rotation.set(
-    d.rx * (1 - face*0.35) + Math.sin(now*.55 + f.ph)*.025,
-    d.ry * (1 - face*0.5),
-    d.rz * (1 - face*0.6) + Math.cos(now*.45 + f.ph)*.025,
+    d.rx + Math.sin(now*.55 + f.ph)*.03,
+    d.ry,
+    d.rz + Math.cos(now*.45 + f.ph)*.03,
     'YXZ'
   );
   f.g.updateMatrix();
