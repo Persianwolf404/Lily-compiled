@@ -5,26 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lily, compiled</title>
 <style>
-/* The scene is a night stage in both light and dark mode */
-:root{--bg:#04050c;--glow:#0b1146;--cap:#f1e36a;--dim:rgba(255,255,255,.42);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#04050c;--glow:#0b1146;--cap:#f1e36a;--dim:rgba(255,255,255,.55);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#04050c;--glow:#0b1146}}
 :root[data-theme="dark"]{--bg:#04050c;--glow:#0b1146}
 html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
 body{margin:0;height:100%;overflow:hidden;touch-action:none;background-color:var(--bg);background-image:radial-gradient(120% 75% at 50% 108%,var(--glow),var(--bg) 62%);font-family:Georgia,"Times New Roman",serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-#cap{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px 0;text-align:center;color:var(--cap);font-size:15px;letter-spacing:.02em;pointer-events:none}
-#hint{position:fixed;bottom:0;left:0;right:0;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 14px);text-align:center;color:var(--dim);font:12px/1.2 ui-monospace,Menlo,monospace;pointer-events:none}
+#msg{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 22px) 16px 0;text-align:center;color:var(--cap);font-size:16px;letter-spacing:.02em;line-height:1.45;pointer-events:none;text-shadow:0 1px 12px rgba(0,0,0,.45)}
+#msg span{display:block;font-size:13px;color:var(--dim);margin-top:6px;font-family:ui-monospace,Menlo,monospace;letter-spacing:.01em}
 </style>
 </head>
 <body>
-<div id="cap"></div><div id="hint">drag to rotate, tap to replay</div>
+<div id="msg">Reyhaneh Khanoom 🌻<span>a little bouquet of flowers just for you!</span></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (()=>{
 const TAU=Math.PI*2,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t;
 const sm=x=>{x=clamp(x);return x*x*(3-2*x)},eo=x=>1-Math.pow(1-clamp(x),3);
 let S=11;const rnd=()=>{S|=0;S=S+0x6D2B79F5|0;let t=Math.imul(S^S>>>15,1|S);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-const LOOP=22;
 
 /* ---------- renderer / scene ---------- */
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
@@ -58,7 +56,7 @@ function tex(kind){
   g.strokeStyle='rgba(190,40,100,.35)';g.lineWidth=2;g.beginPath();g.moveTo(w/2,h*.8);g.lineTo(w/2,h*.1);g.stroke();
   if(!bud)for(let i=0;i<190;i++){
    const t=.1+rnd()*.52,y=(1-t)*h,x=w/2+(rnd()+rnd()-1)*w*.32*(.5+Math.sin(Math.PI*t)),r=1.2+rnd()*2.8;
-   g.fillStyle=`rgba(${150+rnd()*45|0},${14+rnd()*30|0},${68+rnd()*32|0},${.55+rnd()*.4})`;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();
+   g.fillStyle=`rgba(\( {150+rnd()*45|0}, \){14+rnd()*30|0},\( {68+rnd()*32|0}, \){.55+rnd()*.4})`;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();
   }
  }
  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;
@@ -73,7 +71,7 @@ for(const m of Object.values(M))m.clippingPlanes=[pS];
 for(const m of Object.values(W))m.clippingPlanes=[pW];
 const setOp=(m,v)=>{m.opacity=v;m.transparent=v<.999};
 
-/* ---------- parametric petal surface (rebuilt on CPU each frame while blooming) ---------- */
+/* ---------- parametric petal surface ---------- */
 const NU=18,NV=10,NP=(NU+1)*(NV+1);
 const IDX=(()=>{const a=[];for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const p=i*(NV+1)+j,q=p+NV+1;a.push(p,q,p+1,p+1,q,q+1)}return a})();
 const UVS=(()=>{const a=new Float32Array(NP*2);for(let i=0;i<=NU;i++)for(let j=0;j<=NV;j++){const k=(i*(NV+1)+j)*2;a[k]=j/NV;a[k+1]=i/NU}return a})();
@@ -130,7 +128,7 @@ const FD=[
 ];
 const flowers=FD.map(mkFlower);
 
-/* ---------- stem, pedicels, leaves (static) ---------- */
+/* ---------- stem, pedicels, leaves ---------- */
 const V=a=>new THREE.Vector3(...a),st=[];
 function stat(geo,mat,w,pos,ry){
  const h=new THREE.Group();h.position.set(...pos);h.rotation.y=ry||0;h.updateMatrix();
@@ -152,7 +150,7 @@ for(let i=0;i<9;i++){
  fill(P,0);const p=stemC.getPointAt(tt);stat(P.g,M.leaf,W.green,[p.x,p.y,p.z],i*2.39996);
 }
 
-/* ---------- point cloud (vertices of everything) ---------- */
+/* ---------- point cloud ---------- */
 const ND=flowers.length*6*NP,N=ND+st.reduce((a,b)=>a+b.length/3,0);
 const tgt=new Float32Array(N*3),sc=new Float32Array(N*3),cb=new Float32Array(N*3),cl=new Float32Array(N*3),pp=new Float32Array(N*3),del=new Float32Array(N),ph=new Float32Array(N);
 function dyn(){let k=0;for(const f of flowers){const e=f.g.matrix.elements;for(const P of f.petals){const s=P.g.attributes.position.array;
@@ -170,7 +168,7 @@ const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferA
 const pts=new THREE.Points(pg,new THREE.PointsMaterial({size:.05,map:dotT,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
 pts.frustumCulled=false;root.add(pts);
 
-/* ---------- ambience: dust, glow, ground ring ---------- */
+/* ---------- ambience ---------- */
 const dp=new Float32Array(260*3);for(let i=0;i<260;i++){dp[i*3]=(rnd()-.5)*12;dp[i*3+1]=(rnd()-.5)*10;dp[i*3+2]=(rnd()-.5)*5-1}
 const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(dp,3));
 const dust=new THREE.Points(dg,new THREE.PointsMaterial({size:.035,map:dotT,color:0x9fb8ff,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));scene.add(dust);
@@ -179,48 +177,69 @@ const rp=[];for(let i=0;i<64;i++){const a=i/64*TAU;rp.push(Math.cos(a)*1.4,-3.22
 const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));
 root.add(new THREE.LineLoop(rg,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.22})));
 
-/* ---------- camera / input ---------- */
-function resize(){
- const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;
- const t=Math.tan(cam.fov*Math.PI/360),d=Math.max(3.6/t,2.7/(t*cam.aspect));
- cam.position.set(0,d*.17,d);cam.lookAt(0,-.05,0);cam.updateProjectionMatrix();
+/* ---------- camera / input / zoom ---------- */
+let zoom=1;
+const MIN_ZOOM=0.6, MAX_ZOOM=1.8;
+
+function updateCamera(){
+ const w=innerWidth,h=innerHeight;
+ renderer.setSize(w,h,false);
+ cam.aspect=w/h;
+ const t=Math.tan(cam.fov*Math.PI/360);
+ const d=Math.max(3.6/t,2.7/(t*cam.aspect))*zoom;
+ cam.position.set(0,d*.17,d);
+ cam.lookAt(0,-.05,0);
+ cam.updateProjectionMatrix();
 }
-addEventListener('resize',resize);resize();
+addEventListener('resize',updateCamera);
+updateCamera();
+
+cv.addEventListener('wheel',e=>{
+ e.preventDefault();
+ const factor=e.deltaY>0?1.08:0.92;
+ zoom=clamp(zoom*factor,MIN_ZOOM,MAX_ZOOM);
+ updateCamera();
+},{passive:false});
+
 let yaw=0,vyaw=0,drag=null,t0=performance.now()/1000;
 cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,t:performance.now(),m:0};cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;drag.x=e.clientX;drag.m+=Math.abs(dx);vyaw=dx*.008;yaw+=vyaw});
-cv.addEventListener('pointerup',()=>{if(drag&&drag.m<6&&performance.now()-drag.t<350)t0=performance.now()/1000;drag=null});
+cv.addEventListener('pointerup',()=>{drag=null});
 
-/* ---------- main loop ---------- */
-const capEl=document.getElementById('cap'),CAP=[[0,'initializing particles…'],[3.2,'compiling vertices…'],[6.4,'building mesh…'],[9,'Something beautiful gets compiled. 🌷'],[18.4,'garbage collected.']];let capI=-1;
+/* ---------- main loop (plays once, then holds) ---------- */
 function frame(){
  requestAnimationFrame(frame);
- const now=performance.now()/1000,L=(now-t0)%LOOP;
- const A=L<18.4?sm(L/5.4):1-sm((L-18.4)/3.4);
- pW.constant=L>18?9:lerp(-3.4,4.2,sm((L-3.2)/3.4));pS.constant=L>18?9:lerp(-3.4,4.4,sm((L-4.4)/3.4));
- const solid=1-sm((L-18.6)/2.4),wire=.85*sm((L-3.2)/.8)*(1-sm((L-7.6)/2.2))+.75*sm((L-18.2)/.6)*(1-sm((L-19.2)/2));
- for(const m of Object.values(M))setOp(m,solid);for(const m of Object.values(W))setOp(m,wire);
- const fade=1-sm((L-17.6)/3.2);
+ const now=performance.now()/1000;
+ const L=Math.min(now-t0,15);          // clamp → no loop
+ const A=sm(L/5.4);
+ pW.constant=lerp(-3.4,4.2,sm((L-3.2)/3.4));
+ pS.constant=lerp(-3.4,4.4,sm((L-4.4)/3.4));
+ const solid=1;
+ const wire=.85*sm((L-3.2)/.8)*(1-sm((L-7.6)/2.2));
+ for(const m of Object.values(M))setOp(m,solid);
+ for(const m of Object.values(W))setOp(m,wire);
+
  for(const f of flowers){
-  const d=f.d,b=d.bud?.1*sm((L-9)/8)*fade:sm((L-d.st)/4.2)*fade;
+  const d=f.d,b=d.bud?.1*sm((L-9)/6):sm((L-d.st)/4.2);
   f.set(b);f.g.rotation.set(d.rx+Math.sin(now*.6+f.ph)*.03,d.ry,d.rz+Math.cos(now*.5+f.ph)*.03,'YXZ');f.g.updateMatrix();
   f.stamen(b,clamp((b-.2)*2.5)*solid);
  }
- const showP=L<10||L>18;pts.visible=showP;
+
+ const showP=L<10;
+ pts.visible=showP;
  if(showP){
   dyn();const c=Math.cos(now*.25),s=Math.sin(now*.25),cS=pS.constant;
   for(let i=0,j=0;i<N;i++,j+=3){
    const p=eo((A-del[i])/.45),sx=sc[j]*c+sc[j+2]*s,sz=-sc[j]*s+sc[j+2]*c,sy=sc[j+1]+Math.sin(now*.9+ph[i])*.1;
    pp[j]=lerp(sx,tgt[j],p);pp[j+1]=lerp(sy,tgt[j+1],p);pp[j+2]=lerp(sz,tgt[j+2],p);
-   const k=L<12?clamp((tgt[j+1]-cS)/1.1):1-solid;cl[j]=cb[j]*k;cl[j+1]=cb[j+1]*k;cl[j+2]=cb[j+2]*k;
+   const k=clamp((tgt[j+1]-cS)/1.1);cl[j]=cb[j]*k;cl[j+1]=cb[j+1]*k;cl[j+2]=cb[j+2]*k;
   }
   pg.attributes.position.needsUpdate=true;pg.attributes.color.needsUpdate=true;
  }
- glow.material.opacity=.2*sm((L-6)/4)*solid;
+ glow.material.opacity=.2*sm((L-6)/4);
  if(!drag){yaw+=vyaw;vyaw*=.95}
- root.rotation.y=now*.2+yaw;dust.rotation.y=now*.02;
- let ci=0;for(let i=0;i<CAP.length;i++)if(L>=CAP[i][0])ci=i;
- if(ci!==capI){capI=ci;capEl.textContent=CAP[ci][1]}
+ root.rotation.y=now*.2+yaw;
+ dust.rotation.y=now*.02;
  renderer.render(scene,cam);
 }
 frame();
