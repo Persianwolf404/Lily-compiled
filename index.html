@@ -16,7 +16,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 </style>
 </head>
 <body>
-<div id="msg">Reyhaneh Khanoom 🌻<span>a little bouquet of flowers just for you!</span></div>
+<div id="msg">Reyhane Khanoom 🌻<span>a little bouquet of flowers just for you!</span></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (()=>{
@@ -99,7 +99,7 @@ function mkFlower(d){
  const g=new THREE.Group();g.position.set(...d.pos);g.scale.setScalar(d.s);root.add(g);
  const bud=!!d.bud,f={g,d,petals:[],bloom:-1,ph:rnd()*6,stamen:()=>{}};
  for(let i=0;i<6;i++){
-  const n=i%2,P=mkP({az:i*TAU/6,len:(bud?1:1.22)*(n?.96:1)*(.96+rnd()*.08),wid:n?.31:.25,o0:n?.3:.38,o1:n?.72:.88,c1:n?1:1.12,ruf:n?.9:.5});
+  const n=i%2,P=mkP({az:i*TAU/6,len:(bud?1.05:1.22)*(n?.96:1)*(.96+rnd()*.08),wid:n?.31:.25,o0:n?.3:.38,o1:n?.72:.88,c1:n?1:1.12,ruf:n?.9:.5});
   const a=new THREE.Mesh(P.g,M[d.tex]),b=new THREE.Mesh(P.g,W.pink);a.frustumCulled=b.frustumCulled=false;g.add(a,b);f.petals.push(P);
  }
  if(!bud){
@@ -119,12 +119,14 @@ function mkFlower(d){
  f.set=b=>{if(Math.abs(b-f.bloom)>1e-4){f.bloom=b;for(const P of f.petals)fill(P,b)}};
  f.set(0);g.updateMatrix();return f;
 }
+
+/* گل‌ها با چرخش ملایم‌تر رو به دوربین + سرعت باز شدن بالاتر */
 const FD=[
- {pos:[.1,1.72,0],rx:.5,ry:.4,rz:0,s:1,tex:'white',st:8.8},
- {pos:[-1.25,.2,.1],rx:.35,ry:.2,rz:1.05,s:.9,tex:'pink',st:9.7},
- {pos:[1.2,-.95,-.1],rx:.3,ry:-.3,rz:-1,s:.85,tex:'white',st:10.5},
- {pos:[.55,.62,.05],rx:.1,ry:0,rz:-.35,s:.72,tex:'bud',bud:1},
- {pos:[-.35,-1.5,.05],rx:.1,ry:1,rz:.5,s:.6,tex:'bud',bud:1}
+ {pos:[.1,1.72,0],rx:.28,ry:.15,rz:0,s:1,tex:'white',st:3.8},
+ {pos:[-1.25,.2,.1],rx:.22,ry:.08,rz:.55,s:.9,tex:'pink',st:4.6},
+ {pos:[1.2,-.95,-.1],rx:.2,ry:-.12,rz:-.5,s:.85,tex:'white',st:5.3},
+ {pos:[.55,.62,.05],rx:.12,ry:0,rz:-.18,s:.72,tex:'bud',bud:1,st:4.2},
+ {pos:[-.35,-1.5,.05],rx:.12,ry:.2,rz:.25,s:.6,tex:'bud',bud:1,st:5.0}
 ];
 const flowers=FD.map(mkFlower);
 
@@ -210,35 +212,49 @@ cv.addEventListener('pointerup',()=>{drag=null});
 function frame(){
  requestAnimationFrame(frame);
  const now=performance.now()/1000;
- const L=Math.min(now-t0,15);          // clamp → no loop
- const A=sm(L/5.4);
- pW.constant=lerp(-3.4,4.2,sm((L-3.2)/3.4));
- pS.constant=lerp(-3.4,4.4,sm((L-4.4)/3.4));
+ const L=Math.min(now-t0,12);          // کمی کوتاه‌تر شد
+ const A=sm(L/4.2);                     // ذرات زودتر جمع می‌شن
+ pW.constant=lerp(-3.4,4.2,sm((L-2.4)/2.8));
+ pS.constant=lerp(-3.4,4.4,sm((L-3.2)/2.8));
  const solid=1;
- const wire=.85*sm((L-3.2)/.8)*(1-sm((L-7.6)/2.2));
+ const wire=.85*sm((L-2.4)/.7)*(1-sm((L-5.8)/1.8));
  for(const m of Object.values(M))setOp(m,solid);
  for(const m of Object.values(W))setOp(m,wire);
 
  for(const f of flowers){
-  const d=f.d,b=d.bud?.1*sm((L-9)/6):sm((L-d.st)/4.2);
-  f.set(b);f.g.rotation.set(d.rx+Math.sin(now*.6+f.ph)*.03,d.ry,d.rz+Math.cos(now*.5+f.ph)*.03,'YXZ');f.g.updateMatrix();
-  f.stamen(b,clamp((b-.2)*2.5)*solid);
+  const d=f.d;
+  // سرعت باز شدن بیشتر + جوانه‌ها هم بیشتر باز می‌شن
+  const b = d.bud 
+    ? 0.75 * sm((L - (d.st||4.5)) / 3.2) 
+    : sm((L - d.st) / 3.0);
+  f.set(b);
+
+  // چرخش ملایم + کمی رو به دوربین در حین باز شدن
+  const face = sm(b * 1.4); // هرچه بیشتر باز بشه، بیشتر رو به دوربین
+  f.g.rotation.set(
+    d.rx * (1 - face*0.35) + Math.sin(now*.55 + f.ph)*.025,
+    d.ry * (1 - face*0.5),
+    d.rz * (1 - face*0.6) + Math.cos(now*.45 + f.ph)*.025,
+    'YXZ'
+  );
+  f.g.updateMatrix();
+  f.stamen(b, clamp((b-.15)*2.8) * solid);
  }
 
- const showP=L<10;
+ const showP=L<7.5;
  pts.visible=showP;
  if(showP){
   dyn();const c=Math.cos(now*.25),s=Math.sin(now*.25),cS=pS.constant;
   for(let i=0,j=0;i<N;i++,j+=3){
-   const p=eo((A-del[i])/.45),sx=sc[j]*c+sc[j+2]*s,sz=-sc[j]*s+sc[j+2]*c,sy=sc[j+1]+Math.sin(now*.9+ph[i])*.1;
+   const p=eo((A-del[i])/.4),sx=sc[j]*c+sc[j+2]*s,sz=-sc[j]*s+sc[j+2]*c,sy=sc[j+1]+Math.sin(now*.9+ph[i])*.1;
    pp[j]=lerp(sx,tgt[j],p);pp[j+1]=lerp(sy,tgt[j+1],p);pp[j+2]=lerp(sz,tgt[j+2],p);
    const k=clamp((tgt[j+1]-cS)/1.1);cl[j]=cb[j]*k;cl[j+1]=cb[j+1]*k;cl[j+2]=cb[j+2]*k;
   }
   pg.attributes.position.needsUpdate=true;pg.attributes.color.needsUpdate=true;
  }
- glow.material.opacity=.2*sm((L-6)/4);
+ glow.material.opacity=.22*sm((L-4.5)/3.5);
  if(!drag){yaw+=vyaw;vyaw*=.95}
- root.rotation.y=now*.2+yaw;
+ root.rotation.y=now*.18+yaw;
  dust.rotation.y=now*.02;
  renderer.render(scene,cam);
 }
